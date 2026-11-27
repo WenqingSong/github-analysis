@@ -1,0 +1,46 @@
+[project]
+name = "repolens-backend"
+version = "1.0.0"
+description = "RepoLens backend: repository health-check service"
+requires-python = ">=3.12"
+license = { text = "Proprietary" }
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["."]
+extend-exclude = ["data", "work"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "C4", "SIM", "RUF"]
+ignore = [
+    "E501",  # line length is handled by the formatter
+    "B008",  # FastAPI Depends() in defaults is idiomatic
+    "RUF012", # mutable class attrs in Protocols are fine
+    "UP017",  # timezone.utc is explicit and consistent across the codebase
+    "UP046",  # PEP 695 generics are not uniformly supported by tooling yet
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["B011"]
+"app/api/routes/health.py" = ["S603"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q --strict-markers --strict-config -p no:cacheprovider"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "unit: pure in-memory tests",
+    "integration: app/HTTP level tests",
+    "slow: not run by default",
+]
+filterwarnings = [
+    "error::DeprecationWarning:app.*",
+]

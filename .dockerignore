@@ -1,0 +1,14 @@
+.git
+.gitignore
+.cnb.yml
+.env
+.Trash-0
+data
+work
+docs
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+**/.ruff_cache
+.venv
+venv

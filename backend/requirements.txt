@@ -1,0 +1,10 @@
+# Runtime dependencies.
+# Exact versions verified in the BE-01 image (python:3.12-slim, 2026-11-26).
+# Full transitive resolution: requirements.lock
+
+fastapi==0.129.2
+uvicorn[standard]==0.39.0
+pydantic==2.14.4
+pydantic-settings==2.16.3
+SQLAlchemy==2.1.9
+httpx==0.28.1

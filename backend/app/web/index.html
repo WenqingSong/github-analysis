@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="扫描公开 GitHub 仓库，了解接入准备度与主要风险。">
+  <title>RepoLens · Git 仓库接入体检</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script type="module" src="/assets/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到主要内容</a>
+  <header class="site-header">
+    <div class="shell header-content">
+      <a class="brand" href="/" aria-label="RepoLens 首页"><span class="brand-mark" aria-hidden="true"></span>RepoLens</a>
+      <a class="header-link" href="/docs">API 文档</a>
+    </div>
+  </header>
+  <main class="shell main" id="main">
+    <section class="intro" aria-labelledby="page-title">
+      <div class="hero-art" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="intro-content">
+        <p class="eyebrow"><span aria-hidden="true"></span> GITHUB 仓库检查</p>
+        <h1 id="page-title">Git 仓库接入体检</h1>
+        <p class="intro-copy">输入一个公开 GitHub 仓库，查看它是否容易启动、能否跨平台使用，以及有哪些风险需要先处理。</p>
+        <form id="scan-form">
+          <label for="repository-url">GitHub 仓库链接</label>
+          <div class="form-row">
+            <input id="repository-url" name="repository_url" type="url" placeholder="https://github.com/owner/repository" autocapitalize="off" spellcheck="false" autocomplete="off" required maxlength="2048" aria-describedby="form-message">
+            <button type="submit" id="scan-button">开始体检</button>
+          </div>
+          <p id="form-message" class="form-note"><button id="example" class="text-button" type="button">填入示例仓库</button></p>
+        </form>
+      </div>
+    </section>
+
+    <section id="scan-progress" class="panel progress-panel" aria-labelledby="progress-title" hidden>
+      <div class="progress-header">
+        <div><h2 id="progress-title">正在体检</h2><p id="stage" role="status"></p></div>
+        <button class="button-secondary" id="cancel" type="button" hidden>取消扫描</button>
+      </div>
+      <progress id="progress-value" aria-label="扫描进度" max="100" value="0"></progress>
+    </section>
+    <p class="callout error" id="error-message" role="alert" hidden></p>
+    <p class="callout" id="scan-notice" role="status" hidden></p>
+
+    <section id="scope" class="scope" aria-labelledby="scope-title">
+      <div class="section-head"><h2 id="scope-title">体检范围</h2><p>四个维度，覆盖首次接入时常见的风险。</p></div>
+      <div class="scope-grid">
+        <article class="panel scope-card"><span class="scope-icon blue" aria-hidden="true">▤</span><h3>接入完整度</h3><p>README、依赖清单、启动脚本与运行说明。</p></article>
+        <article class="panel scope-card"><span class="scope-icon violet" aria-hidden="true">&gt;_</span><h3>平台兼容性</h3><p>Windows 专用脚本，例如 .bat、.cmd、.ps1、.vbs。</p></article>
+        <article class="panel scope-card"><span class="scope-icon green" aria-hidden="true">⌁</span><h3>路径可移植性</h3><p>盘符、用户目录及其他硬编码绝对路径。</p></article>
+        <article class="panel scope-card"><span class="scope-icon amber" aria-hidden="true">◇</span><h3>敏感信息</h3><p>潜在令牌、私钥、已入库的 .env 等风险。</p></article>
+      </div>
+    </section>
+
+    <section id="report" class="report" aria-labelledby="report-title" hidden>
+      <div class="report-head">
+        <div><h2 id="report-title" tabindex="-1">体检报告</h2><p id="repo-name" class="repo-name" hidden></p><p class="report-meta" id="report-meta"></p></div>
+        <div class="actions"><a class="button-secondary" id="export-md" download>下载 Markdown</a><a class="button-secondary" id="export-json" download>下载 JSON</a></div>
+      </div>
+      <p class="callout" id="coverage-warning" hidden></p>
+      <div class="summary-grid">
+        <section class="panel report-card" aria-labelledby="score-title">
+          <h3 id="score-title">接入就绪度</h3>
+          <div class="score-main"><div id="score-ring" class="score-ring"><span id="score-value"></span></div><div><strong id="readiness"></strong><p id="score-note"></p></div></div>
+          <div class="metrics" id="dimensions"></div>
+        </section>
+        <section class="panel report-card" aria-labelledby="coverage-title">
+          <h3 id="coverage-title">覆盖与风险分布</h3>
+          <p class="coverage-copy" id="coverage-copy"></p>
+          <div class="metrics" id="severity-metrics"></div>
+          <p id="technologies" class="technology" hidden></p>
+          <details id="coverage-details" hidden><summary>查看覆盖限制</summary><ul id="coverage-items"></ul></details>
+        </section>
+      </div>
+      <section class="panel risk-panel" aria-labelledby="risk-title">
+        <div class="risk-head">
+          <div><h3 id="risk-title">主要风险</h3><p id="risk-count" role="status"></p></div>
+          <div class="filters">
+            <label>检查维度<select id="category"><option value="">全部维度</option></select></label>
+            <label>风险级别<select id="severity"><option value="">全部级别</option></select></label>
+          </div>
+        </div>
+        <div id="findings"></div>
+        <button id="more" class="button-secondary" type="button" hidden>显示更多风险</button>
+        <details id="rule-details"><summary>查看规则检查状态</summary><div id="rules"></div></details>
+      </section>
+      <section class="panel ai-panel" aria-labelledby="ai-title">
+        <div class="risk-head">
+          <div><h3 id="ai-title">AI 接入建议</h3><p id="ai-mode">根据已脱敏的体检结果生成建议。</p></div>
+          <button id="generate-ai" type="button" class="button-secondary">生成建议</button>
+        </div>
+        <p id="ai-status" role="status" hidden></p><div id="advice"></div>
+      </section>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="shell"><span>RepoLens</span><span>基于所选提交的静态检查</span></div></footer>
+</body>
+</html>

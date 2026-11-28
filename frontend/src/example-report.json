@@ -1,0 +1,36 @@
+{
+  "repository": "pallets/itsdangerous",
+  "commit": "672971d66a2ef9f85151e53283113f33d642dabd",
+  "branch": "main",
+  "created_at": "2026-11-27T10:23:35Z",
+  "score": 97,
+  "readiness": "READY",
+  "coverage": 1.0,
+  "scanned": 50,
+  "eligible": 50,
+  "count": 4,
+  "findings": [
+    {
+      "rule_id": "CMP-002",
+      "title": "README does not explain installation or dependencies",
+      "severity": "MEDIUM",
+      "path": "README.md",
+      "line": 1
+    },
+    {
+      "rule_id": "PTH-005",
+      "title": "Hardcoded environment bound absolute path",
+      "severity": "LOW",
+      "path": ".github/workflows/pre-commit.yaml",
+      "line": 21
+    },
+    {
+      "rule_id": "PLT-001",
+      "title": "Windows batch script (.bat) present",
+      "severity": "LOW",
+      "path": "docs/make.bat",
+      "line": 1
+    }
+  ],
+  "provider_repository_id": 1945034
+}

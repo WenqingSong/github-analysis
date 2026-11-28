@@ -4,17 +4,36 @@ RepoLens 面向第一次接手代码的人。输入公开 GitHub 仓库首页链
 
 ## 快速启动
 
-需要 Docker 和 Docker Compose v2，首次构建需访问 Docker Hub、PyPI 和 GitHub。
+需要 Docker 和 Docker Compose v2，`make` 目标还需要 GNU Make。默认优先拉取已发布的双架构镜像，拉取失败时自动从当前源码构建：
+
+```bash
+make
+```
+
+打开 [http://127.0.0.1:8000](http://127.0.0.1:8000)。默认端口被占用时运行 `APP_PORT=8025 make`。停止服务用 `make down`，命名卷保留报告。
+
+| 镜像 | 内容 |
+| --- | --- |
+| `docker.cnb.cool/framework-station/github-analysis:v1.1.0` | FastAPI 与 React 静态文件 |
+| `docker.cnb.cool/framework-station/github-analysis/runtime-base:v1.1.0` | Python 3.12、依赖与 Gitleaks 8.30.1 |
+
+两个镜像都发布 `linux/amd64` 和 `linux/arm64`，已验证无需 Registry 登录即可拉取。`make` 会先执行 `docker compose -f docker-compose.demo.yml pull api`，成功后用该镜像启动；失败则回退到 `docker compose up -d --build api`。可用 `REPOLENS_IMAGE` 覆盖镜像地址。
+
+始终从源码构建：
 
 ```bash
 docker compose up --build -d
 ```
 
-打开 [http://127.0.0.1:8000](http://127.0.0.1:8000)，点击「填入示例仓库」，再点击「开始体检」。示例是 [pallets/itsdangerous](https://github.com/pallets/itsdangerous)，也可以替换成任意公开 GitHub 仓库首页链接。Swagger 文档位于 `/docs`，健康检查位于 `/api/v1/health`。运行 `docker compose down` 停止服务，命名卷保留报告。
+打开页面后点选示例仓库填入链接，再点击「开始体检」。示例是 [pallets/itsdangerous](https://github.com/pallets/itsdangerous)，也可以替换成任意公开 GitHub 仓库首页链接。Swagger 文档位于 `/docs`，健康检查位于 `/api/v1/health`。
 
-默认无需账号或密钥。可复制 `.env.example` 为 `.env` 设置 `APP_PORT`、`GITHUB_TOKEN` 和可选的 AI 参数。Compose 默认只监听本机。SQLite 保存任务和报告，应用进程内处理队列，容器运行单 Uvicorn worker。
+默认无需账号或密钥，AI 以页面标注的模拟模式运行。可复制 `.env.example` 为 `.env` 设置 `APP_PORT`、`GITHUB_TOKEN` 和可选的 AI 参数。Compose 默认只监听本机。SQLite 保存任务和报告，应用进程内处理队列，容器运行单 Uvicorn worker。
 
-没有 Docker 时，在 `backend/` 用 Python 3.12+ 创建虚拟环境，运行 `pip install -r requirements.txt`。安装 Gitleaks 8.30.1 并使 `gitleaks` 在 `PATH` 中可用，再执行 `WORK_DIR=./work uvicorn app.main:app --host 127.0.0.1 --port 8000`。
+没有 Docker 时，先用 Node.js 22.12+ 在 `frontend/` 执行 `npm ci && npm run build`。在 `backend/` 用 Python 3.12+ 创建虚拟环境并运行 `pip install -r requirements.txt`。安装 Gitleaks 8.30.1 并使 `gitleaks` 在 `PATH` 中可用，再执行 `WORK_DIR=./work uvicorn app.main:app --host 127.0.0.1 --port 8000`。
+
+开发前端时，在 `frontend/` 执行 `npm run dev`，Vite 会将 API 请求代理到 `http://127.0.0.1:8000`。后端使用其他端口时，设置 `REPOLENS_PROXY_URL`。执行 `npm run typecheck` 可单独检查 TypeScript。
+
+首页样本取自一次真实扫描，显示该次扫描的提交、时间和结果摘要。它可以离线阅读。点选示例仓库只会填入链接，开始体检后才提交扫描请求。
 
 ## 检查结果怎么读
 
@@ -31,15 +50,16 @@ docker compose up --build -d
 
 ## AI 接入建议（可选）
 
-默认使用带有「演示模式」标识的模拟建议。要接入腾讯云 TokenHub，将本地 `.env` 配成以下模式，并通过环境变量或本地 `.env` 设置自己的 `AI_API_KEY`。
+默认使用带有「演示模式」标识的模拟建议。要接入腾讯云 TokenHub，在本地 `.env` 中配置并填入自己的 `AI_API_KEY`：
 
 ```dotenv
 AI_MODE=real
 AI_BASE_URL=https://tokenhub.tencentmaas.com/v1
 AI_MODEL=deepseek-v4.1-flash-1017
+AI_API_KEY=
 ```
 
-运行 `docker compose up -d --force-recreate api` 重新加载配置。在报告里点击「生成建议」，模型根据脱敏的规则结果、技术栈与风险摘要给出环境建议和整改顺序。请求不携带仓库快照或证据片段。模型输出经过 JSON 结构、证据引用和脱敏校验。AI 超时、限流或输出无效时，原始规则报告和导出仍可使用。`AI_MODE=disabled` 可关闭建议。模型请求格式见 [TokenHub DeepSeek 调用指南](https://cloud.tencent.com/document/product/1823/132248)。
+首次启动前配好 `.env`，再运行 `make`。已有容器需要重载配置时执行 `docker compose -f docker-compose.demo.yml up -d --force-recreate api`（源码构建路径用 `docker compose up -d --force-recreate api`）。在报告里点击「生成建议」，模型根据脱敏的规则结果、技术栈与风险摘要给出环境建议和整改顺序。请求不携带仓库快照、文件内容或证据片段。模型输出经过 JSON 结构、证据引用和脱敏校验。AI 超时、限流或输出无效时，原始规则报告和导出仍可使用；建议不会改变确定性评分。`AI_MODE=disabled` 可关闭建议。实现细节、脱敏与校验边界见 [LLM_ANALYSIS.md](LLM_ANALYSIS.md)，模型请求格式见 [TokenHub DeepSeek 调用指南](https://cloud.tencent.com/document/product/1823/132248)。
 
 ## 更新跟踪
 
@@ -56,6 +76,8 @@ AI_MODEL=deepseek-v4.1-flash-1017
 make verify      # Ruff、格式检查及默认离线测试
 make smoke-live  # 公开 GitHub 仓库端到端扫描
 ```
+
+发布的两个镜像已在不登录 Registry 的配置下实际拉取，并用 `APP_PORT=8025 make` 启动：首页返回 200，`/api/v1/health` 返回 `ai_mode=mock`，数据库与 Gitleaks 8.30.1 均为 ok。
 
 交付验收覆盖 `octocat/Hello-World` 和 `pallets/itsdangerous` 的实际 GitHub 请求、快照扫描和报告生成。另在内置浏览器验证了示例报告、风险筛选、脱敏证据及同提交缓存，并验证 JSON / Markdown 下载与真实 TokenHub 建议。验收时 `pallets/itsdangerous` 的提交 `672971d66a2ef9f85151e53283113f33d642dabd` 得到 97 分、4 项发现。上游更新后，复测结果随提交变化。
 

@@ -25,6 +25,7 @@ import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+from os import environ
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -43,7 +44,9 @@ from app.core.logging import configure_logging, reset_request_id, set_request_id
 from app.core.versions import ENGINE_VERSION
 
 logger = logging.getLogger("repolens.api")
-_WEB_ROOT = Path(__file__).parent / "web"
+_WEB_ROOT = Path(
+    environ.get("REPOLENS_WEB_DIR", Path(__file__).resolve().parents[2] / "frontend" / "dist")
+)
 
 _HTTP_ERROR_CODES: dict[int, ErrorCode] = {
     403: ErrorCode.FORBIDDEN,
@@ -240,11 +243,20 @@ def create_app(
 
     _register_exception_handlers(app)
     app.include_router(api_router, prefix=API_PREFIX)
-    app.mount("/assets", StaticFiles(directory=_WEB_ROOT / "assets"), name="assets")
+    assets = _WEB_ROOT / "assets"
+    if assets.is_dir():
+        app.mount("/assets", StaticFiles(directory=assets), name="assets")
 
     @app.get("/", include_in_schema=False)
     async def web_home() -> FileResponse:
-        return FileResponse(_WEB_ROOT / "index.html", headers={"Cache-Control": "no-cache"})
+        index = _WEB_ROOT / "index.html"
+        if not assets.is_dir() or not index.is_file():
+            raise AppError(
+                ErrorCode.INTERNAL_ERROR,
+                "The web UI is not built. Run npm ci and npm run build in frontend/.",
+                http_status=503,
+            )
+        return FileResponse(index, headers={"Cache-Control": "no-cache"})
 
     return app
 

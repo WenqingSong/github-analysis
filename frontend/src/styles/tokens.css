@@ -1,0 +1,45 @@
+:root {
+  color-scheme: light;
+  font: 16px/1.55 'Geist Variable', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', Consolas, monospace;
+  --background: #fafafa;
+  --surface: #fff;
+  --text: #18181b;
+  --secondary: #52525b;
+  --muted: #666671;
+  --line: #e4e4e7;
+  --control-line: #8b8b96;
+  --subtle: #f4f4f5;
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-selected: #efedff;
+  --positive: #16664a;
+  --warning: #805011;
+  --negative: #9d2340;
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --s8: 32px;
+  --s10: 40px;
+  --s12: 48px;
+  --radius: 7px;
+  --radius-lg: 10px;
+  --popup-shadow: 0 10px 28px #18181b1f, 0 2px 5px #18181b0d;
+  --control: 36px;
+  --motion: 150ms ease-out;
+  background: var(--background);
+  color: var(--text);
+}
+
+[data-severity='CRITICAL'], [data-severity='HIGH'] { --state-color: #a22543; }
+[data-severity='MEDIUM'] { --state-color: #87550d; }
+[data-severity='LOW'], [data-severity='INFO'] { --state-color: #52525b; }
+[data-state-tone='positive'] { --state-color: var(--positive); }
+[data-state-tone='warning'] { --state-color: var(--warning); }
+[data-state-tone='negative'] { --state-color: var(--negative); }
+
+@media (max-width: 600px) { :root { --control: 44px; } }
+@media (prefers-reduced-motion: reduce) { :root { --motion: 0ms; } }

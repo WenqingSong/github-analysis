@@ -1,9 +1,19 @@
 # syntax=docker/dockerfile:1
-# RepoLens backend development image.
+# RepoLens runtime base and application image.
 # Build context: repository root (see docker-compose.yml).
 
 ARG PYTHON_VERSION=3.12
 ARG GITLEAKS_VERSION=8.30.1
+ARG RUNTIME_IMAGE=runtime-base
+
+# --- React static bundle --------------------------------------------------
+FROM node:22-bookworm-slim AS frontend
+WORKDIR /frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/index.html frontend/vite.config.js frontend/tsconfig.json ./
+COPY frontend/src ./src
+RUN npm run build
 
 # --- gitleaks binary (verified download) -----------------------------------
 FROM python:${PYTHON_VERSION}-slim AS gitleaks
@@ -30,7 +40,7 @@ RUN set -eux; \
     /usr/local/bin/gitleaks version
 
 # --- runtime ---------------------------------------------------------------
-FROM python:${PYTHON_VERSION}-slim AS runtime
+FROM python:${PYTHON_VERSION}-slim AS runtime-base
 ARG GITLEAKS_VERSION
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -50,13 +60,19 @@ COPY backend/requirements.txt backend/requirements-dev.txt ./
 RUN pip install --no-cache-dir -r requirements-dev.txt
 
 COPY --from=gitleaks /usr/local/bin/gitleaks /usr/local/bin/gitleaks
-COPY backend/pyproject.toml ./
-COPY backend/app ./app
-
 RUN mkdir -p /app/data /app/work && chown -R app:app /app
 
 USER app
 EXPOSE 8000
+
+# The prebuilt runtime can be reused for application releases.
+FROM ${RUNTIME_IMAGE} AS runtime
+
+COPY --chown=app:app --from=frontend /frontend/dist ./web
+COPY --chown=app:app backend/pyproject.toml ./
+COPY --chown=app:app backend/app ./app
+
+ENV REPOLENS_WEB_DIR=/app/web
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3).status == 200 else 1)"

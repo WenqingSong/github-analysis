@@ -1,8 +1,9 @@
 SHELL := /bin/bash
 COMPOSE := docker compose
+DEMO_COMPOSE := $(COMPOSE) -f docker-compose.demo.yml
 SERVICE := api
 
-.DEFAULT_GOAL := help
+.DEFAULT_GOAL := up
 
 .PHONY: help build up down test test-integration test-assembly smoke-live lint fmt fmt-check shell logs check verify
 
@@ -12,8 +13,14 @@ help: ## Show available targets
 build: ## Build the api image (gitleaks + python deps)
 	$(COMPOSE) build $(SERVICE)
 
-up: ## Start the api container in the background
-	$(COMPOSE) up -d $(SERVICE)
+up: ## Start the published demo, falling back to a source build
+	@if $(DEMO_COMPOSE) pull $(SERVICE); then \
+		$(DEMO_COMPOSE) up -d --no-build $(SERVICE); \
+	else \
+		printf '%s\n' 'CNB 镜像暂不可用，从当前源码构建。'; \
+		$(COMPOSE) up -d --build $(SERVICE); \
+	fi
+	@printf 'RepoLens  http://127.0.0.1:%s/\n' "$$( $(DEMO_COMPOSE) port $(SERVICE) 8000 | awk -F: '{print $$NF}' )"
 
 down: ## Stop and remove containers (volumes are kept)
 	$(COMPOSE) down

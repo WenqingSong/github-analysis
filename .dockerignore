@@ -3,6 +3,8 @@
 .cnb.yml
 .env
 .Trash-0
+frontend/node_modules
+frontend/dist
 data
 work
 docs

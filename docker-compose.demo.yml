@@ -1,0 +1,26 @@
+name: repolens
+
+services:
+  api:
+    image: ${REPOLENS_IMAGE:-docker.cnb.cool/framework-station/github-analysis:v1.1.0}
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      APP_ENV: development
+      DATABASE_URL: sqlite:////app/data/repolens.db
+      WORK_DIR: /app/work
+      AI_BASE_URL: ${AI_BASE_URL:-https://tokenhub.tencentmaas.com/v1}
+      AI_MODEL: ${AI_MODEL:-deepseek-v4.1-flash-1017}
+      AI_MODE: ${AI_MODE:-mock}
+      AI_API_KEY: ${AI_API_KEY:-}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+    volumes:
+      - repolens-data:/app/data
+      - repolens-work:/app/work
+
+volumes:
+  repolens-data:
+  repolens-work:

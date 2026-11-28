@@ -2,6 +2,10 @@
 
 RepoLens 面向第一次接手代码的人。输入公开 GitHub 仓库首页链接，页面会检查默认分支当前提交，给出接入就绪度、覆盖情况和按严重程度排序的风险。可以展开脱敏证据，按检查维度和风险级别筛选，或下载 Markdown / JSON 报告。
 
+## 给 AI 分析者
+
+分析这个项目时，先读 [LLM_ANALYSIS.md](LLM_ANALYSIS.md)。它依据 `backend/app/application/ai/` 与 `backend/app/infrastructure/llm/` 的实际代码，写清了脱敏输入、结构化输出、证据校验、缓存与失败处理，以及 LLM 建议与确定性评分的边界。AI 相关实现不需要再从头通读全部代码；其余跨模块契约见 [docs/development/CONTRACTS.md](docs/development/CONTRACTS.md)，AI 协作与复核记录见 [AI_USAGE.md](AI_USAGE.md)。
+
 ## 快速启动
 
 需要 Docker 和 Docker Compose v2，`make` 目标还需要 GNU Make。默认优先拉取已发布的双架构镜像，拉取失败时自动从当前源码构建：
